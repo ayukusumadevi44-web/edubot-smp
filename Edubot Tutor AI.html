@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduBot - AI Tutor untuk Siswa SMP</title>
+<style>
+  :root{
+    --primary:#4F6EF7;
+    --primary-dark:#3952c9;
+    --bg:#f4f6fb;
+    --bubble-user:#4F6EF7;
+    --bubble-bot:#ffffff;
+    --text:#1f2430;
+    --muted:#7a8199;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Segoe UI', Roboto, Arial, sans-serif;
+    background:linear-gradient(180deg,#eef1fb,#f7f9fd);
+    color:var(--text);
+    height:100vh;
+    display:flex;
+    justify-content:center;
+  }
+  .app{
+    width:100%;
+    max-width:480px;
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+    background:var(--bg);
+    box-shadow:0 0 40px rgba(0,0,0,0.08);
+  }
+  header{
+    background:linear-gradient(135deg,var(--primary),#7b5ef0);
+    color:#fff;
+    padding:16px 20px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  header .logo{
+    width:40px;height:40px;border-radius:12px;
+    background:rgba(255,255,255,0.2);
+    display:flex;align-items:center;justify-content:center;
+    font-size:20px;
+  }
+  header .titles h1{margin:0;font-size:16px;}
+  header .titles p{margin:2px 0 0;font-size:11px;opacity:0.85;}
+  .settings-btn{margin-left:auto;background:none;border:none;color:#fff;font-size:18px;cursor:pointer;}
+
+  .subject-bar{
+    display:flex;
+    gap:8px;
+    padding:10px 14px;
+    overflow-x:auto;
+    background:#fff;
+    border-bottom:1px solid #e7e9f2;
+  }
+  .subject-chip{
+    flex:0 0 auto;
+    padding:6px 14px;
+    border-radius:999px;
+    border:1px solid #dfe3f0;
+    background:#f7f8fc;
+    font-size:12px;
+    color:var(--muted);
+    cursor:pointer;
+    white-space:nowrap;
+    transition:.15s;
+  }
+  .subject-chip.active{
+    background:var(--primary);
+    color:#fff;
+    border-color:var(--primary);
+  }
+
+  .chat{
+    flex:1;
+    overflow-y:auto;
+    padding:16px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+  .msg{max-width:82%;padding:10px 14px;border-radius:var(--radius);font-size:14px;line-height:1.45;}
+  .msg.bot{
+    align-self:flex-start;
+    background:var(--bubble-bot);
+    border:1px solid #e7e9f2;
+    border-bottom-left-radius:4px;
+  }
+  .msg.user{
+    align-self:flex-end;
+    background:var(--bubble-user);
+    color:#fff;
+    border-bottom-right-radius:4px;
+  }
+  .msg.system{
+    align-self:center;
+    background:transparent;
+    color:var(--muted);
+    font-size:12px;
+    text-align:center;
+  }
+  .feedback{
+    display:flex;gap:6px;margin-top:6px;
+  }
+  .feedback button{
+    border:none;background:#f0f1f8;border-radius:8px;
+    font-size:11px;padding:3px 8px;cursor:pointer;color:var(--muted);
+  }
+  .feedback button.selected{background:var(--primary);color:#fff;}
+
+  .typing{align-self:flex-start;display:flex;gap:4px;padding:10px 14px;}
+  .typing span{width:6px;height:6px;background:var(--muted);border-radius:50%;animation:blink 1.2s infinite;}
+  .typing span:nth-child(2){animation-delay:.2s;}
+  .typing span:nth-child(3){animation-delay:.4s;}
+  @keyframes blink{0%,80%,100%{opacity:.2;}40%{opacity:1;}}
+
+  .input-bar{
+    display:flex;
+    gap:8px;
+    padding:12px 14px;
+    background:#fff;
+    border-top:1px solid #e7e9f2;
+  }
+  .input-bar input{
+    flex:1;
+    border:1px solid #dfe3f0;
+    border-radius:999px;
+    padding:10px 16px;
+    font-size:14px;
+    outline:none;
+  }
+  .input-bar input:focus{border-color:var(--primary);}
+  .input-bar button{
+    background:var(--primary);
+    color:#fff;
+    border:none;
+    width:42px;height:42px;
+    border-radius:50%;
+    font-size:16px;
+    cursor:pointer;
+  }
+  .input-bar button:disabled{background:#c7cbe0;cursor:not-allowed;}
+
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(20,20,30,0.45);
+    display:none;align-items:center;justify-content:center;z-index:20;
+  }
+  .modal-overlay.open{display:flex;}
+  .modal{
+    background:#fff;border-radius:16px;padding:20px;width:88%;max-width:380px;
+  }
+  .modal h2{margin:0 0 8px;font-size:16px;}
+  .modal p{font-size:12px;color:var(--muted);margin:0 0 12px;}
+  .modal label{font-size:12px;font-weight:600;display:block;margin-bottom:4px;}
+  .modal select, .modal input[type=text], .modal input[type=password]{
+    width:100%;padding:9px 10px;border:1px solid #dfe3f0;border-radius:8px;font-size:13px;margin-bottom:12px;
+  }
+  .modal .row{display:flex;gap:8px;}
+  .modal .row button{flex:1;padding:10px;border-radius:8px;border:none;font-size:13px;cursor:pointer;}
+  .modal .save{background:var(--primary);color:#fff;}
+  .modal .clear{background:#f0f1f8;color:#c0392b;}
+  .hint{font-size:11px;color:var(--muted);margin-top:-6px;margin-bottom:10px;}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">🤖</div>
+    <div class="titles">
+      <h1>EduBot</h1>
+      <p>AI Tutor untuk belajar mandiri siswa SMP</p>
+    </div>
+    <button class="settings-btn" onclick="openSettings()" title="Pengaturan">⚙️</button>
+  </header>
+
+  <div class="subject-bar" id="subjectBar"></div>
+
+  <div class="chat" id="chat"></div>
+
+  <div class="input-bar">
+    <input type="text" id="userInput" placeholder="Tulis pertanyaanmu di sini..." onkeydown="if(event.key==='Enter')sendMessage()">
+    <button id="sendBtn" onclick="sendMessage()">➤</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <h2>Pengaturan EduBot</h2>
+    <p>Masukkan API Key Gemini agar EduBot bisa menjawab pertanyaanmu. Dapatkan API key gratis di aistudio.google.com/apikey</p>
+    <label>Gemini API Key</label>
+    <input type="password" id="apiKeyInput" placeholder="AIza...">
+    <div class="hint">API key disimpan hanya di browser kamu sendiri (localStorage), tidak dikirim ke server lain.</div>
+    <div class="row">
+      <button class="clear" onclick="clearHistory()">Hapus Riwayat</button>
+      <button class="save" onclick="saveSettings()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUBJECTS = ["Umum","Matematika","IPA","Bahasa Indonesia","Informatika","Bahasa Inggris","IPS"];
+let activeSubject = "Umum";
+let history = JSON.parse(localStorage.getItem('edubot_history') || '[]');
+
+// API key bawaan aplikasi (sudah ditanam, siswa tidak perlu isi apa-apa)
+const BUILT_IN_API_KEY = "AQ.Ab8RN6KscZEz8C3lgYHAIaNw0SLIq_VODjhlXkB1iSUoyttU8Q";
+localStorage.setItem('edubot_api_key', BUILT_IN_API_KEY);
+
+function initSubjectBar(){
+  const bar = document.getElementById('subjectBar');
+  bar.innerHTML = '';
+  SUBJECTS.forEach(s=>{
+    const chip = document.createElement('div');
+    chip.className = 'subject-chip' + (s===activeSubject?' active':'');
+    chip.textContent = s;
+    chip.onclick = ()=>{ activeSubject = s; initSubjectBar(); addSystemMsg('Mata pelajaran diganti ke: '+s); };
+    bar.appendChild(chip);
+  });
+}
+
+function addSystemMsg(text){
+  const chat = document.getElementById('chat');
+  const div = document.createElement('div');
+  div.className = 'msg system';
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function renderHistory(){
+  const chat = document.getElementById('chat');
+  chat.innerHTML = '';
+  if(history.length === 0){
+    addSystemMsg('Halo! Aku EduBot 👋 Pilih mata pelajaran di atas, lalu tanyakan apa saja yang belum kamu pahami.');
+    return;
+  }
+  history.forEach((m,i)=> renderMessage(m,i));
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function renderMessage(m, index){
+  const chat = document.getElementById('chat');
+  const div = document.createElement('div');
+  div.className = 'msg ' + (m.role === 'user' ? 'user' : 'bot');
+  div.textContent = m.text;
+
+  if(m.role === 'bot'){
+    const fb = document.createElement('div');
+    fb.className = 'feedback';
+    const up = document.createElement('button');
+    up.textContent = '👍 Membantu';
+    const down = document.createElement('button');
+    down.textContent = '👎 Kurang membantu';
+    if(m.feedback === 'up') up.classList.add('selected');
+    if(m.feedback === 'down') down.classList.add('selected');
+    up.onclick = ()=> setFeedback(index,'up');
+    down.onclick = ()=> setFeedback(index,'down');
+    fb.appendChild(up); fb.appendChild(down);
+    div.appendChild(document.createElement('br'));
+    div.appendChild(fb);
+  }
+  chat.appendChild(div);
+}
+
+function setFeedback(index, value){
+  history[index].feedback = history[index].feedback === value ? null : value;
+  localStorage.setItem('edubot_history', JSON.stringify(history));
+  renderHistory();
+}
+
+function saveHistory(){
+  localStorage.setItem('edubot_history', JSON.stringify(history));
+}
+
+function clearHistory(){
+  history = [];
+  saveHistory();
+  renderHistory();
+  document.getElementById('settingsModal').classList.remove('open');
+}
+
+function openSettings(){
+  document.getElementById('apiKeyInput').value = localStorage.getItem('edubot_api_key') || '';
+  document.getElementById('settingsModal').classList.add('open');
+}
+function saveSettings(){
+  const key = document.getElementById('apiKeyInput').value.trim();
+  localStorage.setItem('edubot_api_key', key);
+  document.getElementById('settingsModal').classList.remove('open');
+  addSystemMsg('API key tersimpan. EduBot siap menjawab pertanyaanmu!');
+}
+
+async function sendMessage(){
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if(!text) return;
+  const apiKey = localStorage.getItem('edubot_api_key');
+  if(!apiKey){
+    openSettings();
+    return;
+  }
+
+  history.push({role:'user', text});
+  saveHistory();
+  renderHistory();
+  input.value = '';
+
+  const sendBtn = document.getElementById('sendBtn');
+  sendBtn.disabled = true;
+  const chat = document.getElementById('chat');
+  const typing = document.createElement('div');
+  typing.className = 'typing';
+  typing.id = 'typingIndicator';
+  typing.innerHTML = '<span></span><span></span><span></span>';
+  chat.appendChild(typing);
+  chat.scrollTop = chat.scrollHeight;
+
+  try{
+    const answer = await askGemini(text, apiKey, activeSubject);
+    history.push({role:'bot', text: answer, feedback:null});
+    saveHistory();
+  }catch(err){
+    history.push({role:'bot', text: 'Maaf, terjadi kesalahan: ' + err.message + '. Periksa kembali API key di Pengaturan.', feedback:null});
+  }finally{
+    const t = document.getElementById('typingIndicator');
+    if(t) t.remove();
+    sendBtn.disabled = false;
+    renderHistory();
+  }
+}
+
+async function askGemini(question, apiKey, subject){
+  const systemPrompt = `Kamu adalah EduBot, asisten belajar AI yang ramah untuk siswa SMP di Indonesia. `
+    + `Mata pelajaran yang sedang dipilih: ${subject}. `
+    + `Jawablah pertanyaan siswa dengan bahasa yang sederhana, jelas, dan mendukung, sesuai jenjang SMP. `
+    + `Jika perlu, berikan contoh agar mudah dipahami. Jawaban tidak perlu terlalu panjang.`;
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`;
+  const body = {
+    contents: [
+      { role: 'user', parts: [{ text: systemPrompt + '\n\nPertanyaan siswa: ' + question }] }
+    ]
+  };
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type':'application/json',
+      'x-goog-api-key': apiKey
+    },
+    body: JSON.stringify(body)
+  });
+  if(!res.ok){
+    let detail = '';
+    try{ const errJson = await res.json(); detail = errJson?.error?.message || ''; }catch(e){}
+    throw new Error('Gagal menghubungi Gemini API (' + res.status + ')' + (detail ? ': ' + detail : ''));
+  }
+  const data = await res.json();
+  const answer = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if(!answer) throw new Error('Respon AI kosong');
+  return answer.trim();
+}
+
+initSubjectBar();
+renderHistory();
+</script>
+</body>
+</html>
